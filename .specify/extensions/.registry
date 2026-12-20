@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0",
+  "extensions": {
+    "bug": {
+      "version": "1.0.2",
+      "source": "local",
+      "manifest_hash": "sha256:00ec851a8e57713e9d65401e4c7fa5b4fa4a689decacb0b654ba5411c653b647",
+      "enabled": true,
+      "priority": 10,
+      "registered_commands": {
+        "claude": [
+          "speckit.bug.assess",
+          "speckit.bug.fix",
+          "speckit.bug.test"
+        ]
+      },
+      "registered_skills": [],
+      "installed_at": "2026-12-19T04:46:41.448687+00:00"
+    },
+    "sdlc": {
+      "version": "0.3.0",
+      "source": "local",
+      "manifest_hash": "sha256:3125268e1ae2b552ee540caae70b574374a2058a2017d9403d8200b080a92d4b",
+      "enabled": true,
+      "priority": 10,
+      "registered_commands": {
+        "claude": [
+          "speckit.sdlc.ux-design",
+          "speckit.sdlc.ux-review",
+          "speckit.sdlc.threats",
+          "speckit.sdlc.review",
+          "speckit.sdlc.test",
+          "speckit.sdlc.deploy",
+          "speckit.sdlc.ac-gate"
+        ]
+      },
+      "registered_skills": [],
+      "installed_at": "2026-12-20T02:44:56.599777+00:00"
+    }
+  }
+}

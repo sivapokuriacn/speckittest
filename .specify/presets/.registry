@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0",
+  "presets": {
+    "sdlc": {
+      "version": "0.3.0",
+      "source": "local",
+      "manifest_hash": "sha256:2b00b3682400bda4fe6afd18769ceb99acd1df324b3ebd937d69d599cfad080e",
+      "enabled": true,
+      "priority": 10,
+      "registered_commands": {
+        "claude": [
+          "speckit.plan",
+          "speckit.tasks",
+          "speckit.implement",
+          "speckit.bug.fix"
+        ]
+      },
+      "registered_skills": {
+        "claude": [
+          "speckit-plan",
+          "speckit-tasks",
+          "speckit-implement",
+          "speckit-bug-fix"
+        ]
+      },
+      "installed_at": "2026-12-20T02:44:57.652257+00:00"
+    }
+  }
+}

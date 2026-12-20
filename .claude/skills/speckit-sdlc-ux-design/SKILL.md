@@ -1,0 +1,1 @@
+../../../.specify/extensions/sdlc/.specify-dev/agent-commands/claude/speckit-sdlc-ux-design/SKILL.md

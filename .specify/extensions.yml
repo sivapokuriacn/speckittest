@@ -1,0 +1,24 @@
+installed:
+- bug
+- sdlc
+settings:
+  auto_execute_hooks: true
+hooks:
+  after_tasks:
+  - extension: sdlc
+    command: speckit.sdlc.ac-gate
+    enabled: true
+    optional: false
+    priority: 10
+    prompt: Run the AC gate with --phase tasks
+    description: Every AC is named in a test task
+    condition: null
+  after_implement:
+  - extension: sdlc
+    command: speckit.sdlc.ac-gate
+    enabled: true
+    optional: false
+    priority: 10
+    prompt: Run the AC gate with --phase tests
+    description: Every AC has an automated test
+    condition: null

@@ -1,0 +1,34 @@
+{
+  "permissions": {
+    "allow": [
+      "Read",
+      "Write",
+      "Edit",
+      "Glob",
+      "Grep",
+      "Bash(node:*)",
+      "Bash(npm:*)",
+      "Bash(npx:*)",
+      "Bash(mkdir:*)",
+      "Bash(ls:*)",
+      "Bash(cat:*)",
+      "Bash(sed:*)",
+      "Bash(git:*)",
+      "Bash(bash:*)",
+      "Bash(.specify/scripts/bash/*)",
+      "Bash(lsof:*)",
+      "Bash(kill:*)",
+      "Bash(java:*)",
+      "Bash(javac:*)",
+      "Bash(gradle:*)",
+      "Bash(./gradlew:*)",
+      "Bash(mvn:*)",
+      "Bash(./mvnw:*)",
+      "Bash(python3:*)",
+      "Bash(pytest:*)",
+      "Bash(dotnet:*)",
+      "Bash(go:*)"
+    ],
+    "defaultMode": "acceptEdits"
+  }
+}
