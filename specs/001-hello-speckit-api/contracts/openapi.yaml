@@ -1,0 +1,52 @@
+openapi: 3.0.3
+info:
+  title: Hello Speckit API
+  version: 1.0.0
+paths:
+  /hello:
+    get:
+      summary: Get the greeting
+      description: Returns the Hello Speckit greeting.
+      operationId: getHello
+      responses:
+        '200':
+          description: The greeting
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Greeting'
+              example:
+                message: Hello Speckit
+        '405':
+          description: Method not allowed (any non-GET method)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /actuator/health:
+    get:
+      summary: Health indicator
+      responses:
+        '200':
+          description: Service is up
+          content:
+            application/json:
+              example:
+                status: UP
+components:
+  schemas:
+    Greeting:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+          example: Hello Speckit
+    Problem:
+      type: object
+      properties:
+        type: {type: string}
+        title: {type: string}
+        status: {type: integer}
+        detail: {type: string}
+        instance: {type: string}
