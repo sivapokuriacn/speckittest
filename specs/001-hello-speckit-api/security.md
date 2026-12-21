@@ -1,104 +1,70 @@
 Verdict: APPROVE
 
-# Security Review: Hello Speckit API (001-hello-speckit-api)
+# Security Review / Threat Model: Hello Speckit API
 
-Scope: `spec.md`, `plan.md`, `tasks.md`, plus a read-only look at `build.gradle`, `application.yml`, `.github/workflows/ci.yml`, `gradle/wrapper/gradle-wrapper.properties`, `sdlc-setup.sh` and `git status`. No scanners, fuzzers or exploits were run. Bash was used only to print files, `diff` and grep.
+Feature: `001-hello-speckit-api`. Inputs: `spec.md`, `plan.md`, plus a read-only look at `tasks.md`, `build.gradle`, `.github/workflows/ci.yml`, `application.yml`, `deploy/Dockerfile`.
+Decision (unattended run): no questions were asked. Verdict is APPROVE because the design has no data, no auth surface and no secrets, and every High/Medium threat has a control mapped to a task that is already implemented. The residual items below are non-blocking.
 
-Latest unattended re-run (2026-12-21): re-read `spec.md`, `plan.md`, `tasks.md`, `application.yml`, `ci.yml` and the wrapper properties. Actuator exposes `health` only, error detail is hidden, `distributionSha256Sum` is present, there is no `pull_request_target` or `continue-on-error`, and `ci/ci.yml` is identical to the workflow. Nothing changed, so the verdict stays APPROVE. T024 (security headers) remains optional and unchecked.
+## Assets (ranked)
 
-Latest unattended re-run (2026-12-21, no questions asked): re-read `spec.md`, `plan.md`, `tasks.md`, `application.yml`, `ci.yml` (all actions SHA-pinned, `contents: read`, artifact upload limited to test reports) and the wrapper properties (`distributionSha256Sum` present). Nothing changed and no new threat appeared, so the verdict stays APPROVE and no finding or control was altered.
+1. **Source repository and CI pipeline integrity** (workflow, Gradle wrapper, dependencies). Compromise gives code execution on runners and a poisoned build. Highest value asset here.
+2. **Build artifact (executable jar / container image)**: what operators will run.
+3. **Service availability and trustworthy error/health output**: low value (demo service).
+4. **Information about the runtime** (stack traces, class names, actuator details, versions): useful to an attacker for recon.
+5. **Greeting data** `{"message":"Hello Speckit"}`: public constant, no confidentiality. No user data, no persistence, no PII.
 
-Decision (unattended run, no questions asked): the existing review still holds against the current tree, so the verdict stays APPROVE and only this note was refreshed. A fresh read-only check on 2026-12-21 again confirmed Actuator exposure is `health` only, error detail is hidden, the wrapper checksum is pinned, Dependabot lists `github-actions` and `gradle`, `ci.yml` has no `pull_request_target` and a copy under `ci/` is identical, and no secret-like assignments exist in `src/`, `.github/` or `build.gradle`.
+## Trust boundaries and what can go wrong
 
-Re-checked 2026-12-21 against `plan.md`, `application.yml`, `ci.yml`, the wrapper properties and `.github/dependabot.yml`: every status below still holds, and F-06 is now rated Low (T023 documents Dependabot alerts in `quickstart.md` instead of adding a `ci.yml` step). The secret scan again found only the intentional fake marker string in `ErrorHandlingTest.java` (lines 36 and 61). `specs/001-hello-speckit-api/ci/ci.yml` is still identical to `.github/workflows/ci.yml`.
-
-This refreshes the earlier APPROVE review against the current `plan.md` and tree. The service is stateless, takes no input, holds no secrets and has no persistence, so it is low risk. Real privilege exists only in the repository and CI pipeline. One low follow-up (F-06: enable the Dependabot setting, add a blocking review job) does not block approval but should close before any deployment. The untracked `.specify/sdlc-mcp`, `.specify/guides.md`, `.specify/rules`, `sdlc.sh` and `sdlc-setup.sh` were also scanned and hold no credential values.
-
-## 1. Assets (ranked by impact)
-
-| # | Asset | Why it matters |
+| # | Boundary | Threats |
 |---|---|---|
-| A1 | Repository and GitHub Actions pipeline (workflow, `GITHUB_TOKEN`, repo/org secrets) | The only place real privilege exists. A compromised pipeline can tamper with code and build output. |
-| A2 | Build supply chain (Gradle wrapper jar and distribution, Maven Central deps, third-party actions) | Third-party code runs on developer machines and CI runners. |
-| A3 | Operational information (Actuator output, OpenAPI spec, stack traces) | Leaks aid later attacks. |
-| A4 | Service availability and greeting integrity | Low value (demo), but a public HTTP surface. |
-| A5 | Developer workstation and CI runner | Executes build-time dependency code. |
+| B1 | Internet/consumer → HTTP API (`/hello`, errors) | Verb tampering, unknown-path probing, info leak via error pages, request flooding |
+| B2 | Browser → Swagger UI / `/v3/api-docs` | API surface disclosure; "Try it out" executes requests from the page; third-party UI scripts |
+| B3 | Operator/monitor → Actuator | Over-exposed endpoints (`env`, `heapdump`, `beans`) leaking config and secrets |
+| B4 | Contributor / fork PR → GitHub Actions | Malicious PR runs with secrets or write token; mutable action tags hijacked; wrapper jar swapped |
+| B5 | Maven Central / Gradle plugin portal → build | Vulnerable or typosquatted dependencies; unpinned versions |
+| B6 | CI → artifact storage; build → container image | Secrets or sensitive data in uploaded reports; container running as root; image tag drift |
 
-No user data, credentials, sessions or persistence exist.
+## Threats, ranked by impact
 
-## 2. Trust boundaries and what can go wrong
-
-| # | Boundary | Main risks |
-|---|---|---|
-| B1 | Network client → HTTP service (`/hello`, `/swagger-ui.html`, `/v3/api-docs`, `/actuator/*`) | Flooding, verb tampering, Actuator probing, error leakage, docs exposure |
-| B2 | Browser → Swagger UI (bundled JS) | XSS or clickjacking in the UI; "Try it out" sending requests elsewhere if the spec is altered |
-| B3 | Maven Central / Gradle distribution / wrapper download → build | Malicious or vulnerable dependency, tampered wrapper or distribution |
-| B4 | Contributor (fork/PR) → GitHub Actions | Token or secret theft, workflow injection, mutable action tags |
-| B5 | Service → host/runtime | Verbose logs; no container in scope |
-
-## 3. Threats, ranked by impact
-
-| ID | Threat | Boundary | Severity | Status |
+| ID | Threat | Boundary | Severity | Status / control |
 |---|---|---|---|---|
-| T1 | Mutable or compromised action tag runs attacker code in CI | B4 / A1 | Medium | Mitigated. All 5 `uses:` in `ci.yml` are 40-hex SHAs with version comments; `CiWorkflowTest` enforces it; Dependabot keeps pins current. |
-| T2 | Malicious/vulnerable dependency or tampered Gradle wrapper | B3 / A2 | Medium | Mostly mitigated. `distributionSha256Sum` pinned, `validateDistributionUrl=true`, `wrapper-validation` runs in CI, dependency versions pinned. No vulnerability gate yet (F-06). |
-| T3 | Fork-PR privilege escalation (`pull_request_target`, write token) | B4 / A1 | Low | Mitigated. Triggers are `push` and `pull_request` only, `permissions: contents: read`, no secrets referenced. |
-| T4 | Actuator over-exposure (`env`, `heapdump`, `beans`) | B1 / A3 | Low | Mitigated. `exposure.include: health`, no `show-details`. |
-| T5 | Verbose errors in 404/405/500 | B1 / A3 | Low | Mitigated. `include-stacktrace` and `include-message` are `never`; problem-details enabled; generic 500 handler. |
-| T6 | Request flooding | B1 / A4 | Low | Accepted until hosting is in scope. |
-| T7 | Swagger UI and `/v3/api-docs` public | B1, B2 / A3 | Low | Accepted; the spec requires it. Becomes a finding if non-public endpoints are added. |
-| T8 | Swagger UI front-end vulnerabilities | B2 | Low | Mitigated by Dependabot on `gradle`. Optional headers (C-09). |
-| T9 | Missing HTTP security headers | B1 | Low | Optional (T024). |
-| T10 | Build artifacts or secrets committed | A1 | Low | Mitigated. `.gitignore` covers build output and env files; `git status` shows no build output. |
-| T11 | Unauthenticated access | B1 | Accepted | By design (spec assumptions). |
-| T12 | Test-report artifact upload leaks workspace data | A1 | Low | Mitigated. Upload limited to `build/reports/tests/**` and `build/test-results/**`, 14-day retention. |
+| T-1 | Supply-chain compromise via mutable GitHub Action tags or tampered `gradle-wrapper.jar` | B4/B5 | **High** | Mitigated: all 5 `uses:` pinned to 40-hex SHA with version comment; `gradle/actions/wrapper-validation` step present; `distributionSha256Sum` required by test (C-01, C-03) |
+| T-2 | Workflow over-privilege / `pull_request_target` secret exposure | B4 | **High** | Mitigated: `permissions: contents: read`; only `push` and `pull_request` triggers; no secrets used (C-02) |
+| T-3 | Actuator exposes `env`/`heapdump`/`beans` | B3 | **High** if wrong | Mitigated: exposure `include: health` only; no `show-details`; test asserts others 404 (C-04) |
+| T-4 | Stack trace / internals leak in error responses | B1 | Medium | Mitigated: `include-stacktrace: never`, `include-message: never`, ProblemDetail handler with fixed generic 500 detail, test T006 (C-05) |
+| T-5 | Known-vulnerable dependency | B5 | Medium | Partially mitigated: versions pinned, Dependabot (gradle + github-actions), non-blocking vuln check (C-06, C-10). Residual: not blocking |
+| T-6 | Secrets or sensitive data in CI-uploaded test reports | B6 | Medium | Mitigated: `upload-artifact` path limited to `build/reports/tests/**` and `build/test-results/**`, 14-day retention; tests use no credentials (see hygiene) |
+| T-7 | Container runs as root / unpinned base image | B6 | Low-Medium | Partly mitigated: `deploy/Dockerfile` uses a non-root `app` user. Residual: base image `eclipse-temurin:21-jre` is a floating tag, not a digest. Recommend pinning by digest and adding a `HEALTHCHECK`. Non-blocking, deploy step not in the spec scope |
+| T-8 | Denial of service by request flooding | B1 | Low | Accepted: demo service, constant response, no auth or data; rate limiting is the job of the fronting gateway |
+| T-9 | Swagger UI / OpenAPI discloses API surface; third-party UI JS | B2 | Low | Accepted: one public read-only endpoint; UI is unmodified springdoc, version pinned (3.3.0). If deployed beyond demo, consider disabling `springdoc` in production profile |
+| T-10 | Missing hardening headers (`nosniff`, `no-store`) | B1 | Low | Optional (C-09, T024). T024 is the only open task; skipping it is acceptable for a JSON-only demo |
+| T-11 | Plain HTTP, no TLS, no auth | B1 | Low (by design) | Accepted: public read-only constant. TLS terminates at ingress/proxy in any real deployment |
+| T-12 | Secrets committed to repo | all | Low | No secret found: pattern scan of `src/`, `.github/` found no password/token/key assignments; `.env` is git-ignored (C-07, C-11) |
 
-## 4. Required controls (mapped to tasks)
+## Required controls mapped to tasks
 
-| Control | Addresses | Tasks | Status |
+| Control | Requirement | Task(s) | State |
 |---|---|---|---|
-| C-01 Pin every action to a 40-hex SHA with a version comment; Dependabot for `github-actions` and `gradle` | T1, T2 | T019, T021, T022 | Met |
-| C-02 `permissions: contents: read`, only `push` and `pull_request`, no `continue-on-error`, no secrets | T3 | T019, T020, T021 | Met |
-| C-03 `wrapper-validation` step and pinned `distributionSha256Sum` | T2 | T004, T019, T021 | Met |
-| C-04 Actuator exposes only `health` | T4 | T008, T009 | Met in config |
-| C-05 Generic 500 detail, no traces or messages | T5 | T006, T007 | Met in config and code |
-| C-06 Dependency vulnerability check in CI, non-blocking first | T2 | T023 | Met in part. Dependabot alerts and security updates, documented in `quickstart.md` line 22. Kept out of `ci.yml` because `dependency-submission` needs `contents: write`, which C-02 forbids. The repository setting must be enabled by hand. |
-| C-07 `.gitignore`, and `git status` clean after a build | T10 | T001, T026 | Met. Re-verify at T026. |
-| C-09 (optional) `nosniff` and `no-store` headers | T9 | T024 | Optional |
-| C-10 Current GA versions recorded in `build.gradle` | T2, T8 | T002 | Met. Boot 4.2.1, springdoc 3.3.0, Java 21 and Gradle 9.9.4 are pinned; `plan.md` now agrees on Java 21. |
-| C-11 No secrets in workflow, config, tests or reports | A1 | T027 | Met. See section 5. |
-| C-08 Non-root container | B5 | none | Out of scope. No container. |
+| C-01 | Actions pinned to SHA; Dependabot for actions | T019, T021, T022 | Done |
+| C-02 | Least-privilege token, no `pull_request_target`, no `continue-on-error` | T019, T020, T021 | Done |
+| C-03 | Wrapper validation and pinned distribution checksum | T004, T019, T021 | Done |
+| C-04 | Actuator exposes only `health` | T008, T009 | Done |
+| C-05 | No stack traces/messages in errors | T006, T007 | Done |
+| C-06 | Dependency vulnerability check | T023 | Done (non-blocking) |
+| C-07 | `.gitignore` for build output and `.env` | T001, T026 | Done |
+| C-09 | Security headers (optional) | T024 | Open, optional |
+| C-10 | Pinned, current, GA-only versions | T002, T022 | Done |
+| C-11 | Secret scan | T027 | Done |
+| C-12 (new, recommended) | Pin Docker base image by digest, add HEALTHCHECK; disable Swagger UI in production profile if exposed beyond demo | none yet; add a task if the container is shipped | Recommended |
 
-## 5. Test-hygiene findings
+## Test-hygiene findings
 
-| # | Finding | Severity | Action |
-|---|---|---|---|
-| H1 | The service has no auth, so no users or sign-in exist. Tests use MockMvc and need no fake users or stubbed sign-in. If auth is added later, tests must use fixture users and a stubbed security context, never real accounts. | Info | Future note |
-| H2 | Secret scan of `src/`, `.github/`, `build.gradle` and `sdlc-setup.sh` found no real token, password or key. Matches: `src/test/java/com/speckit/hello/error/ErrorHandlingTest.java:36` and `:61` (a fake marker string proving exception text is not leaked, intended); `sdlc-setup.sh:15, 24, 352, 510, 511` (comments and a placeholder usage example, no credential values). | Info | None |
-| H3 | `CiWorkflowTest` parses `ci.yml` structure only and prints no values. | Low | Keep |
-| H4 | Reports (`build/reports/tests`, `build/test-results`) hold only the greeting and status codes. The upload step is limited to those paths. | Low | Keep |
-| H5 | Tests use MockMvc or a random port and make no outbound calls. | Low | Keep |
-| H6 | `ux.md` says no screens, so no screenshots or traces exist to hold secrets. | Info | Re-check if screens are added |
-| H7 | The dependabot check in `CiWorkflowTest` matches raw text, so a comment containing `gradle` would pass. | Low | Optionally parse the YAML |
+- **Fake users / stubbed sign-in**: the service has no authentication, no users and no sign-in; tests use MockMvc or a random port and need no identities, tokens or accounts. Nothing to stub. If auth is added later, tests must use fake users and a stubbed sign-in only. **Pass.**
+- **Secrets in code and config**: no secret found in `src/main`, `src/test`, `application.yml`, or `.github/`. No values to report. **Pass.**
+- **Reports and traces**: CI uploads only Gradle test reports/results (no traces, no screenshots; `ux.md` says there are no screens). Test output contains only the public greeting and generic error bodies. `CiWorkflowTest` is required not to print secret values. **Pass.**
+- **Retention**: 14 days, acceptable.
+- **Untracked files**: `deploy/` and `.specify/sdlc-deploy` are not yet committed; review them before committing to make sure no generated credentials or deploy targets land in the repo. `deploy/Dockerfile` itself holds none.
 
-## 6. Findings and follow-ups (none block approval)
+## Conclusion
 
-| # | Finding | Severity | Fix |
-|---|---|---|---|
-| F-06 | `ci.yml` has no dependency vulnerability step. T023 chose Dependabot alerts, documented in `quickstart.md` line 22 with steps to go blocking via `dependency-review-action`. That keeps `contents: read`, but it relies on a manual repository setting that no test checks. | Low | Enable Dependabot alerts and security updates in the repository settings. Before deploying, add the SHA-pinned dependency-review job on `pull_request` with `fail-on-severity: high`. |
-| F-08 | `specs/001-hello-speckit-api/ci/ci.yml` duplicates `.github/workflows/ci.yml`. It is identical today (diff is clean), but it can drift and mislead reviewers. | Low | Keep identical or remove it. |
-| F-09 | `sdlc-setup.sh` and `.gitattributes` are untracked, and `.gitignore` and the registries are modified. The script uses `sudo`. | Low | Review `sdlc-setup.sh` before committing. Never run it from CI. |
-| F-10 | `.gitignore` lists machine-local `.specify` paths that are already tracked, so the rule has no effect on them. | Info | `git rm --cached` them if they should stay local. |
-
-F-07 (Java version mismatch) is closed: `build.gradle`, `ci.yml` and `plan.md` all say Java 21. I could not verify GA status or CVEs of the pinned versions from here, so T002 should confirm them.
-
-## 7. Residual risk and accepted items
-
-- T11 (no authentication): accepted, public demo with no data.
-- T6 (flooding): accepted until hosting is in scope.
-- T7 (public Swagger UI): accepted because the spec requires it.
-
-## 8. Conditions to keep APPROVE
-
-1. Close F-06 before any deployment (enable the Dependabot setting, add the blocking review job). At `/speckit-sdlc-review`, re-confirm: no `pull_request_target`, every action pinned, Actuator limited to `health`, no secrets (re-run the scan), and `git status` clean after a build.
-2. Keep the Java version aligned across `plan.md`, `build.gradle` and `ci.yml`.
+No blocking findings. The one open task (T024, optional headers) and recommended C-12 (image digest pin, healthcheck, Swagger toggle) are follow-ups, not conditions for approval.

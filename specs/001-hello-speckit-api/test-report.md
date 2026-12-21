@@ -1,36 +1,47 @@
 Verdict: PASS
 
-# Test report: 001-hello-speckit-api
+Feature: specs/001-hello-speckit-api. No web UI, so no screenshots or Playwright traces apply. Tests use MockMvc and a random port, with no real users or sign-in.
 
-Decision (unattended run): no questions asked. The plan names `./gradlew test` as the suite, so I ran that. The feature is a JSON API, and Swagger UI is only a generated docs page. I took no screenshots and I did not run Playwright, because there is no custom web UI.
+## Commands run
 
-## Commands and output
+1. `node .specify/extensions/sdlc/analyze-ac.mjs`
+   - Output: `analyze: 6 acceptance criteria, 6 with a test` / `ok`, exit 0.
+2. `./gradlew clean test --no-daemon --rerun-tasks`, run 3 times with no retries. Each run was headless.
+   - All 3 runs ended `BUILD SUCCESSFUL`.
+   - Runs 2 and 3: 13 tests, 0 failures, 0 errors, 0 skipped.
+   - Run 1: I saw only `BUILD SUCCESSFUL`, not the per-test counts.
+   - Results by class (runs 2 and 3, identical):
 
-- `node .specify/extensions/sdlc/analyze-ac.mjs` printed `analyze: 6 acceptance criteria, 6 with a test` and `ok`.
-- `./gradlew cleanTest test --rerun-tasks --no-daemon` was run 3 times, headless, with no retries. The tests run against MockMvc and the in-process Spring context, so they use no external base URL. Each run printed `BUILD SUCCESSFUL`.
-  - Each run executed 13 tests in 6 classes: 0 failures, 0 errors, 0 skipped.
-  - I diffed the sorted test-case names from the 3 runs and they were identical.
-  - **Flaky tests: none.** No test changed result between runs.
-- Reports are in `build/reports/tests/test/` and `build/test-results/test/*.xml`. Both are git-ignored. No traces, videos or screenshots were produced.
+| Class | Tests |
+|---|---|
+| CiWorkflowTest | 5 |
+| HelloControllerTest | 1 |
+| OpenApiDocsTest | 2 |
+| ErrorHandlingTest | 3 |
+| HealthTest | 1 |
+| GreetingServiceTest | 1 |
 
-## Per acceptance criterion
+Reports are at `build/reports/tests/test/index.html`, and the JUnit XML is at `build/test-results/test/`. Neither is committed, because `build/` is a build output.
 
-| AC | Result | Test (run 1, 2 and 3) |
-|---|---|---|
-| AC-001-1-1 | PASS | `GET /hello returns Hello Speckit JSON`; `greet returns Hello Speckit` |
-| AC-001-1-2 | PASS | `non-GET on /hello returns 405 problem detail` |
-| AC-001-2-1 | PASS | `api docs list GET /hello with description` |
-| AC-001-2-2 | PASS | `documented example is Hello Speckit and matches live response` |
-| AC-001-3-1 | PASS | `dependabot covers github-actions and gradle`; `every action is pinned to a full commit SHA`; `gradle wrapper distribution has a pinned checksum`; `workflow triggers on push and pull_request and runs gradlew build` |
-| AC-001-3-2 | PASS | `workflow has no continue-on-error so failures fail the job` |
+## Per AC
 
-Edge and ops tests that also passed:
-- Unexpected failure returns a generic 500 with no internals.
-- Unknown path returns a 404 problem detail.
-- `health_isUp()`.
+| AC | Result | Test | Command |
+|---|---|---|---|
+| AC-001-1-1 | PASS | `HelloControllerTest` ("GET /hello returns Hello Speckit JSON"), `GreetingServiceTest` | `./gradlew test` |
+| AC-001-1-2 | PASS | `ErrorHandlingTest` ("non-GET on /hello returns 405 problem detail") | `./gradlew test` |
+| AC-001-2-1 | PASS | `OpenApiDocsTest` ("api docs list GET /hello with description") | `./gradlew test` |
+| AC-001-2-2 | PASS | `OpenApiDocsTest` ("documented example is Hello Speckit and matches live response") | `./gradlew test` |
+| AC-001-3-1 | PASS | `CiWorkflowTest` (triggers, `gradlew build`, wrapper checksum, actions pinned by SHA, dependabot) | `./gradlew test` |
+| AC-001-3-2 | PASS | `CiWorkflowTest` ("workflow has no continue-on-error so failures fail the job") | `./gradlew test` |
 
-## Not verified
+The edge-case tests also passed: unknown path returns 404, unexpected failure returns a generic 500, and `HealthTest` checks health is UP.
 
-- The GitHub Actions workflow was not run on GitHub. The CI tests only check the workflow file's contents (triggers, pinned actions, no `continue-on-error`). I did not see a hosted run.
-- I did not start the app against a live port. `speckit-sdlc-smoke` covers that.
-- I found no product defects.
+## Flaky tests
+None. The result of every test was the same in all 3 runs. For run 1 I checked only the build result.
+
+## UNVERIFIED
+- The CI workflow (`.github/workflows/ci.yml`) was checked only through static tests. I did not run it on GitHub Actions, so a real CI run is UNVERIFIED.
+- No live-server check was run in this step (the smoke step covers it).
+
+## Product defects
+None found. I edited no files other than this report.

@@ -295,3 +295,42 @@ Reviewed: `git status` and `git diff` (tooling and spec documents; nothing under
 2. `spring-boot-starter-validation` is unused (Principle II, D5).
 3. AC-001-2-2 Try-it-out is verified only through the OpenAPI example and a direct GET (C1). Merge blocking (Principle VI) needs a branch-protection setting. The workflow has not run on GitHub yet.
 4. Tooling noise: registry churn, `.gitignore` entries for tracked files, and untracked tooling files that should be committed apart from the feature.
+
+## Code review
+
+Verdict: APPROVE
+Reviewed: git status/diff (diff shows only SDLC tooling, `deploy/` and spec artifacts, not the feature; the feature code is already committed), so the review covers the committed files from build.md: build.gradle, application.yml, HelloApplication, HelloController, GreetingService, Greeting, OpenApiConfig, GlobalExceptionHandler, .github/workflows/ci.yml, .github/dependabot.yml, all 6 test classes, spec.md, tasks.md, analysis.md, constitution, .specify/rules/java.md. `analyze-ac.mjs`: 6 of 6 ACs have a test. `./gradlew test` passed.
+
+Findings (none blocking):
+- Low, spec/constitution: Java 21 is pinned instead of the latest LTS (analysis C1). This is an owner-approved deviation recorded in the plan, and it matches `.specify/rules/java.md` (use the installed LTS, 21). Not a violation.
+- Low, simplicity (Principle II): `spring-boot-starter-validation` is unused because the API has no input (analysis C3). Remove it or justify it in the plan.
+- Low, security: Swagger UI and `/v3/api-docs` are public. This is acceptable for a hello service but should be disabled or protected in production. Actuator exposes `health` only, errors are RFC 9457 problem details with no stack traces, and no secrets were found.
+- Low, CI: the workflow has no `timeout-minutes`, although SC-004 asks for a result within 10 minutes. Actions are SHA-pinned, permissions are `contents: read`, the wrapper is validated, and `./gradlew build` runs.
+- Low, scope: the untracked `deploy/` and `deploy-*.mjs` files are outside the spec (analysis I4). Keep them out of the feature commit.
+- Info: the CI workflow has not yet run on GitHub, so only the local build is verified.
+
+## UX review
+
+Verdict: APPROVE (no screens)
+
+ux.md says `No screens`: the feature is a JSON REST endpoint plus the generated Swagger UI, with no custom UI to review. Decision made unattended; no screenshots were required.
+
+## Code review
+
+Verdict: APPROVE
+Reviewed: git status/diff (the diff shows only SDLC tooling, `deploy/` and spec artifacts, not the feature, which is already committed), so this covers the committed files listed in build.md: build.gradle, application.yml, HelloApplication, HelloController, GreetingService, Greeting, OpenApiConfig, GlobalExceptionHandler, .github/workflows/ci.yml, .github/dependabot.yml, all 6 test classes, plus spec.md, tasks.md, analysis.md, constitution.md and .specify/rules/java.md. `analyze-ac.mjs`: 6 acceptance criteria, 6 with a test. I did not re-run the tests in this pass.
+
+Findings (none blocking):
+- Medium, constitution Principle I (analysis D1, CRITICAL): Java 21 is pinned, while the constitution says "latest Java LTS supported by Boot". The deviation is owner-approved and recorded in plan.md Complexity Tracking. `.specify/rules/java.md` tells the build to use the installed LTS (21) and record the reason in the plan. I treat it as handled. The constitution text still reads MUST, so amend it or move to Java 25 once verified.
+- Low, Principle II: `spring-boot-starter-validation` is unused because the API takes no input (analysis D3). Remove it or justify it in the plan.
+- Low, Principle VI (analysis D2): "a failing workflow MUST block merge" is a repository setting that nothing in the code checks. Confirm `CI` is a required status check on the default branch.
+- Low, CI: no `timeout-minutes`, although SC-004 asks for a result within 10 minutes. Otherwise the workflow is sound: actions are SHA-pinned, permissions are `contents: read`, the wrapper is validated and `./gradlew build` runs.
+- Low, security: Swagger UI and `/v3/api-docs` are public. That is fine for a demo, but protect or disable them in production. Actuator exposes `health` only, errors are problem details with no stack traces, and the 500 handler hides the exception message.
+- Low, scope: the untracked `deploy/` and `deploy-*.mjs` files are outside this feature. Keep them out of the feature commit.
+- Info: the workflow has not yet run on GitHub.
+
+## UX review
+
+Verdict: APPROVE (no screens)
+
+ux.md says `No screens`: the feature is a JSON REST endpoint plus generated Swagger UI, with no custom UI. No screenshots to check; decided unattended.

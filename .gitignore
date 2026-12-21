@@ -22,3 +22,7 @@ node_modules/
 
 # sdlc: smoke-test app log
 .specify/smoke/
+
+# sdlc: built file copied for the container image
+deploy/app.*
+deploy/artifact-url.txt

@@ -39,6 +39,9 @@ inputs:
   speckit_review_plan_verdict:
     type: string
     default: ""
+  sdlc_approve_deploy_verdict:
+    type: string
+    default: ""
 
 steps:
   - id: specify

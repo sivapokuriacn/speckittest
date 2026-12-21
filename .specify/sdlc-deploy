@@ -1,0 +1,4 @@
+build=gradle
+packaging=jar
+clouds=
+artifactory=no

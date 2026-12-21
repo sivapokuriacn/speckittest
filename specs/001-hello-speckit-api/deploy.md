@@ -2,22 +2,28 @@
 
 Status: PREPARED, NOT DEPLOYED. Unattended run: nothing was committed, pushed, merged or deployed.
 
-Inputs read: `test-report.md` (Verdict: PASS, 13 of 13 tests, no flaky tests) and `build.md` (VERIFIED locally).
+Inputs read: `test-report.md` (Verdict: PASS, 13 of 13 tests, no flaky tests), `build.md` (VERIFIED locally), `smoke.md` (PASS), `.specify/sdlc-deploy` and `deploy/Dockerfile`.
 
 ## What ships
 
 - Spring Boot / Java 21 service built with the Gradle wrapper (checksum pinned), springdoc Swagger UI. Version `1.0.0`.
 - `GET /hello` returns `{"message":"Hello Speckit"}`. Swagger UI at `/swagger-ui.html`, OpenAPI at `/v3/api-docs`, health at `/actuator/health` (only `health` exposed).
-- Build output: `build/libs/hello-speckit-1.0.0.jar` (git-ignored).
-- CI: `.github/workflows/ci.yml` and `.github/dependabot.yml`.
+- Build output: `build/libs/hello-speckit-1.0.0.jar` (git-ignored). Container image from `deploy/Dockerfile` (`eclipse-temurin:21-jre`, non-root user, port 8080, copies `deploy/app.jar`).
+- CI: `.github/workflows/ci.yml` and `.github/dependabot.yml` (already on `main`).
 
-Hosting is out of scope in the spec. "Deploying" here means publishing the source to GitHub so CI runs; running the jar is up to the operator.
+## The deploy pipeline as it exists today
 
-## Current repo state
+`.specify/sdlc-deploy` says: `build=gradle`, `packaging=jar`, `clouds=` (empty), `artifactory=no`.
 
-- Branch `main`, remote `origin` = `https://github.com/sivapokuriacn/speckittest.git`. App source, `ci.yml` and `dependabot.yml` are already committed on `main` (`fbc6f21`, `12f23db`, `a90a9f9`). No diff in `src/` or `.github/`. `build.gradle` differs only by a two-line comment about the Java 21 pin (no behaviour change); `.gitignore` gains machine-local SDLC entries.
-- Uncommitted: modified and untracked Spec Kit / SDLC framework files and the feature docs under `specs/001-hello-speckit-api/`. None is application code.
-- Caution: `.specify/presets/sdlc/.composed/*` and `.specify/extensions/sdlc/.specify-dev/*` are listed as modified, so they are tracked even though `.gitignore` names them. Do not commit them. The staging command below excludes them with pathspecs.
+The pipeline is only partly installed:
+
+- Present: `deploy/Dockerfile`, `.specify/extensions/sdlc/deploy-config.mjs`, `.specify/extensions/sdlc/deploy-local.mjs`.
+- Missing: `.github/workflows/deploy.yml`, `deploy/deploy.conf` and `.specify/deploy-setup.md`. No cloud is configured (`clouds=` is empty).
+- Result: there is no `DEPLOY`, `TARGETS`, `PRODUCTION` or `ON_PUSH` value to report, and `deploy-config.mjs` will stop with "deploy/deploy.conf not found". A `v*` tag or a manual run will not deploy to any cloud today, and I did not invent a pipeline.
+- To enable cloud deploys, a person must rerun the SDLC installer with a cloud, for example `./sdlc-setup.sh --deploy aws,azure` (check `sdlc-setup.sh` for the exact flag; the script's error text names `install.sh --deploy aws,azure`). That should create `deploy.yml`, `deploy.conf` and the setup guide. Then rerun this step.
+- Intended design once installed (from the deploy skill, not yet present here): the workflow starts from a `v*` tag or by hand, builds the image from `deploy/Dockerfile`, deploys to `dev`, health checks, then deploys to `production` (needs a reviewer) and health checks again. A failed health check restores the previous version.
+
+Variables and secrets: the setup guide does not exist, so no cloud variable names are known. None are confirmed set. The app itself needs none.
 
 ## CI
 
@@ -25,7 +31,7 @@ Hosting is out of scope in the spec. "Deploying" here means publishing the sourc
 
 ## Configuration
 
-No environment variables or secrets are required (`application.yml` has no `${...}` placeholders). Optional standard Spring overrides, names only: `SERVER_PORT` (default 8080), `SPRING_PROFILES_ACTIVE`. The workflow uses no GitHub secrets.
+No environment variables or secrets are required (`application.yml` has no `${...}` placeholders). Optional standard Spring overrides, names only: `SERVER_PORT` (default 8080), `SPRING_PROFILES_ACTIVE`.
 
 ## Run it locally
 
@@ -42,16 +48,24 @@ Then open (default port 8080):
 - http://localhost:8080/v3/api-docs
 - http://localhost:8080/actuator/health
 
-To use another port: `./gradlew bootRun --args='--server.port=18080'`.
+Another port: `./gradlew bootRun --args='--server.port=18080'`.
+
+Local container deployment, to run before pushing (builds the app, builds the image from `deploy/Dockerfile`, runs it in Docker, health checks it):
+
+```
+node .specify/extensions/sdlc/deploy-local.mjs            # needs Docker
+node .specify/extensions/sdlc/deploy-local.mjs --no-docker # runs the jar with java -jar instead
+node .specify/extensions/sdlc/deploy-local.mjs --stop      # removes the container
+```
+
+This script copies the jar to `deploy/app.jar`. Do not commit that file.
 
 ## Rollout steps
 
-1. Create a branch (not `main`).
-2. Stage named paths only, excluding generated/machine-local folders; review the staged list.
-3. Commit, push, open a pull request into `main`.
-4. Wait for the `CI` check to go green and the `test-reports` artifact to appear. Merge only after a person confirms.
-5. Recommended repo setting: require the `CI` check in branch protection.
-6. Run the service: `./gradlew bootRun` or `java -jar build/libs/hello-speckit-1.0.0.jar`, then do the health checks.
+1. Branch (not `main`), stage named paths only, commit, push, open a pull request.
+2. Wait for the `CI` check to go green and the `test-reports` artifact to appear. Merge only after a person confirms.
+3. Recommended: require the `CI` check in branch protection.
+4. Run it: the local container command above, or `java -jar build/libs/hello-speckit-1.0.0.jar`. Cloud release is not possible until the pipeline is installed (see above).
 
 ## Health checks (release is not done until these pass)
 
@@ -64,17 +78,17 @@ To use another port: `./gradlew bootRun --args='--server.port=18080'`.
 
 - Before merge: close the pull request and delete the remote branch. `main` is untouched.
 - After merge: `git revert -m 1 <merge-commit>` on a branch, push, merge via pull request so CI checks the revert.
-- Running process: stop it (`pkill -f hello-speckit`) and start the previous jar.
-- App source is already on `main`; reverting it means reverting `fbc6f21` the same way.
+- Local container: `node .specify/extensions/sdlc/deploy-local.mjs --stop`, then start the previous jar or tag.
+- Cloud (once the pipeline exists): rerun the deploy workflow on the previous tag.
 
 ## Not verified
 
 - CI has not been seen green on GitHub; only the workflow's contents were checked by `CiWorkflowTest`.
-- Rollback was not tested. Practise the revert once on the pull request branch before relying on it.
-- Swagger UI "Try it out" in a real browser was not exercised. `bootRun` against a live port was checked by the smoke run (`smoke.md`), not by the tests (MockMvc).
-- No dependency vulnerability scan (T023); Dependabot only opens update PRs.
-- `.claude/settings.json` is modified but deliberately not staged; review it yourself if you want it committed.
-- Secret check of new files was light (grep only). `.specify/sdlc-mcp` is a tiny file: the commands below leave it out; add it only if you want it.
+- No cloud deploy workflow exists, so no cloud deploy, health check or automatic restore was run. `deploy-local.mjs` was not run in this unattended session.
+- Rollback was not tested. Practise the revert once on the pull request branch.
+- Swagger UI "Try it out" in a browser was not exercised.
+- No dependency vulnerability scan; Dependabot only opens update PRs.
+- Secret check of new files was light (grep only). `.claude/settings.json` and `.specify/sdlc-mcp` are deliberately not staged.
 
 ## Commands for a person to run
 
@@ -82,55 +96,48 @@ Run from the repo root, in order.
 
 ```sh
 # 1. Branch
-git switch -c chore/001-sdlc-docs
+git switch -c chore/001-deploy-pipeline
 
-# 2. Stage named paths only (never git add -A); generated folders excluded
-git add specs/001-hello-speckit-api build.gradle .specify .claude/skills .gitattributes .gitignore sdlc.sh sdlc-setup.sh \
+# 2. Stage named paths only (never git add -A); generated folders and deploy/app.jar excluded
+git add specs/001-hello-speckit-api .gitignore sdlc-setup.sh .specify .claude/skills deploy/Dockerfile \
   ':(exclude).specify/presets/sdlc/.composed' \
   ':(exclude).specify/extensions/sdlc/.specify-dev' \
   ':(exclude).specify/workflows/runs' \
   ':(exclude).specify/sdlc-mcp'
 git status --short
-git diff --cached --stat   # confirm no .composed, .specify-dev, .env or settings.local.json
+git diff --cached --stat   # confirm no .composed, .specify-dev, deploy/app.jar, .env or settings.local.json
 
 # 3. Commit
-git commit -m "Add SDLC framework updates and feature 001 deploy docs"
+git commit -m "Add SDLC deploy tooling and feature 001 deploy docs"
 
-# 4. Push
-git push -u origin chore/001-sdlc-docs
+# 4. Push and open the pull request
+git push -u origin chore/001-deploy-pipeline
+gh pr create --base main --head chore/001-deploy-pipeline \
+  --title "Add SDLC deploy tooling and feature 001 deploy docs" \
+  --body "App code unchanged. See specs/001-hello-speckit-api/deploy.md."
 
-# 5. Open the pull request
-gh pr create --base main --head chore/001-sdlc-docs \
-  --title "Add SDLC framework updates and feature 001 deploy docs" \
-  --body "Docs and framework files for 001-hello-speckit-api. App code unchanged. See specs/001-hello-speckit-api/deploy.md."
+# 5. Whether and where to deploy.
+#    Current values: none. deploy/deploy.conf does not exist (clouds= is empty), so this fails until the installer adds a cloud.
+#    After installing a cloud, choose and commit with the change:
+node .specify/extensions/sdlc/deploy-config.mjs --deploy yes --targets aws --production no
+git add deploy/deploy.conf && git commit -m "Set deploy targets for this release"
+#    Or put [skip deploy] / [deploy aws] in a commit message.
 
-# 6. Wait for CI
-gh pr checks --watch
-
-# 7. After CI is green and you approve, merge
-gh pr merge --merge
-
-# 8. Rollout: run the service and check health
-git switch main && git pull
-./gradlew bootRun    # in another terminal:
+# 6. Local container deployment, before pushing a release
+node .specify/extensions/sdlc/deploy-local.mjs
 curl -s http://localhost:8080/actuator/health
 curl -i http://localhost:8080/hello
-curl -i -X POST http://localhost:8080/hello
-```
+node .specify/extensions/sdlc/deploy-local.mjs --stop
 
-Rollback commands:
+# 7. Wait for CI, then merge after you approve
+gh pr checks --watch
+gh pr merge --merge
 
-```sh
-# Before merge
-gh pr close chore/001-sdlc-docs --delete-branch
-
-# After merge
+# 8. Release (only once deploy.yml exists)
 git switch main && git pull
-git switch -c revert/001-sdlc-docs
-git revert -m 1 <merge-commit>
-git push -u origin revert/001-sdlc-docs
-gh pr create --base main --head revert/001-sdlc-docs --title "Revert 001 sdlc docs" --body "Rollback"
+git tag v1.0.0 && git push origin v1.0.0     # or GitHub Actions > Deploy > Run workflow
 
-# Running process
-pkill -f hello-speckit   # then start the previous jar: java -jar <previous>.jar
+# 9. Roll back: rerun the Deploy workflow on the previous tag (Actions > Deploy > Run workflow),
+#    or revert the merge:
+git switch -c revert/001 && git revert -m 1 <merge-commit> && git push -u origin revert/001
 ```
