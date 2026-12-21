@@ -1,3 +1,5 @@
+// Java 21 is pinned deliberately (owner decision, 2026-12-21): a Principle I deviation.
+// Java 25 support in Spring Boot 4.2.1 was not verified. See plan.md Complexity Tracking.
 plugins {
     id 'java'
     id 'org.springframework.boot' version '4.2.1'

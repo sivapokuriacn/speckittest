@@ -12,3 +12,11 @@
 8. **CI (AC-001-3-1/2)**: push a branch / open a PR; the `CI` workflow runs `./gradlew build`. Make a test fail to see the run fail. Mark the check as required in GitHub branch protection so failures block merge.
 
 Entities: see [data-model.md](./data-model.md).
+
+## CI operations
+
+**Branch protection (repository setting, done by a person)**: Settings → Branches → add a rule for `main` → require status check `CI / build` to pass before merging.
+
+**Updating pinned action SHAs (C-01)**: every `uses:` in `.github/workflows/ci.yml` is pinned to a full commit SHA with a `# vX.Y.Z` comment. Dependabot (`.github/dependabot.yml`, weekly, `github-actions` and `gradle`) opens PRs that bump both the SHA and the comment. To update by hand: look up the tag's commit (`gh api repos/<owner>/<action>/commits/<tag> --jq .sha`), replace the SHA, update the comment, and let CI run. `CiWorkflowTest` fails if any action is not pinned to a 40-hex SHA.
+
+**Dependency vulnerability check (C-06, non-blocking)**: enable Dependabot alerts and security updates (Settings → Code security). This keeps the workflow at `permissions: contents: read`; the `dependency-submission` action needs `contents: write`, which C-02 forbids. To make it blocking at High or above, add a dependency-review job (`actions/dependency-review-action` with `fail-on-severity: high`, SHA-pinned, `pull_request` only) in a reviewed change to `ci.yml`, and require that check in branch protection.

@@ -7,3 +7,18 @@ node_modules/
 *.iml
 .vscode/
 .DS_Store
+
+# sdlc: machine-local state (commit the rest of .specify/ and .claude/)
+.specify/workflows/runs/
+.specify/workflows/.cache/
+.specify/.workflow-install.lock
+.specify/presets/sdlc/.composed/
+.specify/extensions/sdlc/.specify-dev/
+.claude/settings.local.json
+# sdlc-dev-copies (generated copies of the skills already in .claude/skills)
+
+# sdlc: developer-specific guide paths
+.specify/local-guides.txt
+
+# sdlc: smoke-test app log
+.specify/smoke/

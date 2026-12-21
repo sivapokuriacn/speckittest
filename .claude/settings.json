@@ -27,7 +27,9 @@
       "Bash(python3:*)",
       "Bash(pytest:*)",
       "Bash(dotnet:*)",
-      "Bash(go:*)"
+      "Bash(go:*)",
+      "Bash(nc:*)",
+      "Bash(nohup:*)"
     ],
     "defaultMode": "acceptEdits"
   }

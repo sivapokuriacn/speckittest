@@ -20,11 +20,13 @@
     "sdlc": {
       "version": "0.3.0",
       "source": "local",
-      "manifest_hash": "sha256:3125268e1ae2b552ee540caae70b574374a2058a2017d9403d8200b080a92d4b",
+      "manifest_hash": "sha256:86fc2e1b91308535426a349184f36a90ce94a9b10e223d78506e08b8d3921dad",
       "enabled": true,
       "priority": 10,
       "registered_commands": {
         "claude": [
+          "speckit.sdlc.context",
+          "speckit.sdlc.smoke",
           "speckit.sdlc.ux-design",
           "speckit.sdlc.ux-review",
           "speckit.sdlc.threats",
@@ -35,7 +37,7 @@
         ]
       },
       "registered_skills": [],
-      "installed_at": "2026-12-20T02:44:56.599777+00:00"
+      "installed_at": "2026-12-21T19:36:48.785018+00:00"
     }
   }
 }

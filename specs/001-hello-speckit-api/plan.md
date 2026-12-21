@@ -10,9 +10,9 @@ build, and a GitHub Actions workflow running `./gradlew build` on every push and
 
 ## Technical Context
 
-**Language/Version**: Java latest LTS supported by the chosen Spring Boot (Java 25 expected), set via Gradle toolchain
+**Language/Version**: Java 21 (LTS) via Gradle toolchain; Spring Boot 4.2.1; Gradle wrapper 9.9.4
 
-**Primary Dependencies**: spring-boot-starter-web (webmvc), spring-boot-starter-actuator, spring-boot-starter-validation, springdoc-openapi-starter-webmvc-ui (version compatible with the chosen Boot major)
+**Primary Dependencies**: spring-boot-starter-web (webmvc), spring-boot-starter-actuator, spring-boot-starter-validation, springdoc-openapi-starter-webmvc-ui 3.3.0 (pinned; matches Boot 4)
 
 **Storage**: N/A (no persistence; JPA deliberately not added — Simplicity First)
 
@@ -28,14 +28,26 @@ build, and a GitHub Actions workflow running `./gradlew build` on every push and
 
 **Scale/Scope**: starter/demo service, 1 endpoint
 
-Exact versions (Spring Boot, Java, springdoc, Gradle wrapper) are pinned at implementation by
-checking start.spring.io / Maven Central for the latest GA release (no milestones/RCs).
+All versions are pinned in `build.gradle` and the wrapper (no `+`/`latest`, no milestones/RCs).
+Re-verify against start.spring.io / Maven Central when upgrading (Constitution I).
+
+## Rules and context applied
+
+- **Constitution** (`.specify/memory/constitution.md`): principles I–VI, see the check below.
+- **`.specify/rules/java.md`** (starter placeholder rules) shaped the plan: pinned JDK toolchain and
+  dependency versions; committed Gradle wrapper only; tests named after the AC ID via
+  `@DisplayName("AC-001-1-1 ...")` under `src/test/`; no secrets in source or properties;
+  explicit error handling with no stack traces returned (ProblemDetail handler). All met.
+- **Rule conflict noted**: the Constitution's Technology Constraints name Spring Data JPA, but this
+  feature has no persistence, so JPA is omitted (see Complexity Tracking).
+- **`context.md`**: no Jira, Confluence or SharePoint sources were found. It adds no requirements
+  beyond `spec.md`, so the plan relies only on the spec and its Clarifications.
 
 ## Constitution Check
 
 | Principle | Status | Notes |
 |---|---|---|
-| I. Latest Stable Platform | PASS | Latest GA Boot + Java LTS, pinned in `build.gradle` toolchain |
+| I. Latest Stable Platform | PASS (justified) | Latest GA Boot; Java 21 kept by owner decision (see Complexity Tracking) |
 | II. Simplicity First | PASS | Only starters needed; no DB, no extra modules |
 | III. Test-First | PASS | Tests written first per tasks; every AC mapped (see Test layout) |
 | IV. Layered, Clean Code | PASS (justified) | Controller → service for greeting text; no repository since there is no persistence (see Complexity Tracking) |
@@ -86,7 +98,7 @@ src/test/java/com/speckit/hello/
 ## Test layout
 
 - **Framework**: JUnit 5 with Spring Boot test support (MockMvc; `@SpringBootTest` with `webEnvironment=RANDOM_PORT` where a real port helps).
-- **Location**: `src/test/java/com/speckit/hello/...` (run by `./gradlew test`).
+- **Location**: `src/test/java/com/speckit/hello/...` (run by `./gradlew test`). Each test carries `@DisplayName("AC-… …")` with its AC ID (java.md).
 - **Base URL**: `http://localhost:8080` when running (`./gradlew bootRun`); tests use MockMvc / random port.
 - **Endpoints**: `GET /hello`, `/swagger-ui.html`, `/v3/api-docs`, `/actuator/health`.
 
@@ -106,3 +118,5 @@ Edge cases: `ErrorHandlingTest.unknownPath_returns404ProblemDetail`, `HealthTest
 | Violation | Why Needed | Simpler Alternative Rejected Because |
 |---|---|---|
 | No repository layer (Principle IV) | No persistence exists | A repository would be unused code, contradicting Principle II |
+| No Spring Data JPA (Technology Constraints) | No data to persist | An unused JPA/database dependency adds startup cost and attack surface for nothing |
+| Java 21 instead of latest LTS, Java 25 (Principle I) | Project owner decided on 2026-12-21 to stay on Java 21; the local Gradle build passes on it. Java 25 support in Spring Boot 4.2.1 was not verified | Moving the toolchain and CI to 25 is deferred until it is verified and wanted; `build.gradle` and `ci.yml` stay in step on 21 |

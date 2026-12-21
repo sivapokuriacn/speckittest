@@ -1,20 +1,15 @@
 # Build notes: Hello Speckit API
 
-Status: **UNVERIFIED**. This machine has no Java runtime (`/usr/bin/java` is a stub), so nothing was compiled or tested. Network lookups (`gh`, Maven Central) were also not permitted.
+Status: **VERIFIED** locally. `./gradlew clean build` passes (JDK 21 Temurin): 13 tests, 0 failures, 0 skipped. `analyze-ac.mjs --phase tests`: 6 of 6 ACs have a test.
 
-## Written
-- `build.gradle`, `settings.gradle` (Spring Boot 3.5.0, Java 21 toolchain, springdoc 2.8.9: versions unverified as latest GA), `.gitignore`
-- `src/main/resources/application.yml` (problem details, health-only Actuator, springdoc paths)
-- `src/main/java/com/speckit/hello/`: `HelloApplication`, `controller/HelloController`, `service/GreetingService`, `model/Greeting`, `config/OpenApiConfig`, `error/GlobalExceptionHandler`
-- Tests in `src/test/java/com/speckit/hello/` (AC IDs in test names): `GreetingServiceTest`, `HelloControllerTest`, `ErrorHandlingTest`, `HealthTest`, `OpenApiDocsTest`, `CiWorkflowTest`
-- `.github/dependabot.yml`
-- `specs/001-hello-speckit-api/ci/ci.yml`: the CI workflow (push + pull_request, `contents: read`, checkout, setup-java temurin 21, wrapper-validation, setup-gradle, `./gradlew build`).
-
-## Waiting on a person (T021 not done)
-- **A person must review `specs/001-hello-speckit-api/ci/ci.yml` and copy it to `.github/workflows/ci.yml`.** Claude Code does not write under `.github/workflows/`. `CiWorkflowTest` fails until the copy exists.
-- Before copying, pin each action to a full commit SHA (the file has a TODO). Actions use version tags for now.
+## Built
+- Gradle (Groovy) project with committed wrapper (sha256 pinned), Spring Boot, Java 21 toolchain, springdoc Swagger UI.
+- `GET /hello` returns `{"message":"Hello Speckit"}`; 404/405/500 as RFC 9457 problem details; Actuator exposes `health` only.
+- Swagger UI at `/swagger-ui.html`, OpenAPI JSON at `/v3/api-docs`.
+- Tests in `src/test/java/com/speckit/hello/` with AC IDs in names.
+- `.github/workflows/ci.yml` (push + PR, `contents: read`, SHA-pinned actions, wrapper validation, `./gradlew build`) and `.github/dependabot.yml`. The workflow was copied in by a person from `specs/001-hello-speckit-api/ci/`; Claude did not write under `.github/workflows/`.
 
 ## Not done
-- Gradle wrapper (T004): run `gradle wrapper --gradle-version <latest> --gradle-distribution-sha256-sum <sha>`; needs a JDK.
-- T002 latest-version lookup, T023 vulnerability-check step, T024 `SecurityHeadersTest` (optional), quickstart edits (T025), T026 quickstart run, T027 secret scan.
-- Install a JDK 21, then run `gradle wrapper` and `./gradlew build` to verify.
+- T024 optional security-headers filter (skipped: minimal scope). T023 is met by Dependabot alerts (no workflow change, keeps `contents: read`); T025 done in quickstart.md.
+- Secret scan (T027) was only a light check of `src` and `.github`; no secrets seen.
+- The workflow has not run on GitHub yet; only the local build is verified.
