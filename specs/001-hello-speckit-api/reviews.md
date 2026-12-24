@@ -334,3 +334,102 @@ Findings (none blocking):
 Verdict: APPROVE (no screens)
 
 ux.md says `No screens`: the feature is a JSON REST endpoint plus generated Swagger UI, with no custom UI. No screenshots to check; decided unattended.
+
+## Code review
+
+Verdict: APPROVE
+Reviewed: git status/diff (the diff shows only SDLC tooling, agent/monitor/memory files and spec artifacts, not the feature, which is already committed), so this covers the files in build.md: build.gradle, application.yml, HelloApplication, HelloController, GreetingService, Greeting, OpenApiConfig, GlobalExceptionHandler, .github/workflows/ci.yml, all 6 test classes, plus spec.md, tasks.md, analysis.md, constitution.md, .specify/rules/java.md and memory-context.md (empty, nothing to repeat or break). `analyze-ac.mjs`: 6 acceptance criteria, 6 with a test. `./gradlew test` passed in this pass. No web UI changed (Swagger UI is generated), so no screenshots are needed.
+
+Findings (none blocking):
+- Medium, constitution Principle I (analysis D1): Java 21 is pinned, but the constitution says "latest Java LTS supported by Boot". The owner approved it, it is recorded in plan.md Complexity Tracking, and `.specify/rules/java.md` says to use the installed LTS (21). Amend the constitution or move to Java 25 once verified.
+- Low, Principle II (analysis D3): `spring-boot-starter-validation` is unused because the API takes no input. Remove it or justify it.
+- Low, Principle VI (analysis D2): "failing workflow MUST block merge" is a repository setting. Confirm `CI` is a required check on the default branch.
+- Low, CI: no `timeout-minutes` (SC-004 asks for a result within 10 minutes). Otherwise the workflow is sound: SHA-pinned actions, `contents: read`, wrapper validation, `./gradlew build`.
+- Low, security: Swagger UI and `/v3/api-docs` are public; protect or disable them in production. Actuator exposes `health` only and the 500 handler hides internals.
+- Low, scope: the new agent.yml and monitor.yml workflows and `.specify/` tooling are outside this feature. Keep them out of the feature commit.
+- Info: the CI workflow has not yet run on GitHub.
+
+Decision made unattended: APPROVE, because no clear rule violation or missing AC test remains.
+
+
+## UX review
+
+Verdict: APPROVE (no screens)
+
+ux.md says "No screens": the feature is a REST endpoint plus generated Swagger UI, with no custom UI to review. Nothing to check against the UI guide.
+
+## Code review
+
+Verdict: REQUEST CHANGES
+Reviewed: git status/diff, and the files in build.md: build.gradle, application.yml, HelloApplication, HelloController, GreetingService, Greeting, OpenApiConfig, GlobalExceptionHandler, .github/workflows/ci.yml, all 6 test classes. Also spec.md, tasks.md, analysis.md, constitution.md, .specify/rules/java.md, memory-context.md, deploy/Dockerfile and the deploy tooling. The diff covers the feature only partly: the feature was committed earlier, but the uncommitted diff changes its packaging (`build.gradle`, `HelloApplication.java`). `analyze-ac.mjs`: 6 of 6 acceptance criteria have a test. `./gradlew clean build` passed in this pass. No web UI changed, so no screenshots are needed.
+
+### Blocking
+
+1. **Uncommitted WAR packaging breaks the deploy path (spec fit, Principle II).**
+   - `build.gradle` adds the `war` plugin and `providedRuntime` Tomcat jars. `HelloApplication` now extends `SpringBootServletInitializer`.
+   - `build/libs` now holds `hello-speckit-1.0.0.war` and `-plain.war` and no application jar. `.specify/sdlc-deploy` still says `packaging=jar`.
+   - `deploy-local.mjs` looks for a `.jar` and fails with "No .jar file in build/libs".
+   - `deploy/Dockerfile` copies `deploy/app.jar` and runs `java -jar`. `deploy.md` and `runbook.md` also name `build/libs/hello-speckit-1.0.0.jar`.
+   - Nothing in spec.md or plan.md asks for a WAR. Principle II forbids unneeded complexity, and the plan records no justification.
+   - **Fix:** revert the `war` plugin, the `providedRuntime` lines, the extra `testImplementation 'spring-boot-starter-tomcat'` line and the `SpringBootServletInitializer` change. If a WAR is really wanted, record it in plan.md, set `packaging=war`, and update the Dockerfile, deploy.md and runbook.
+
+### Non-blocking (carried from the earlier review)
+
+- Medium, Principle I (analysis D1): Java 21 is pinned, where the constitution says "latest LTS supported by Boot". It is an owner decision recorded in plan.md, and java.md says to use 21. Amend the constitution, or verify Java 25.
+- Low, Principle II (analysis D3): `spring-boot-starter-validation` is unused because the API takes no input.
+- Low, Principle VI (analysis D2): confirm `CI` is a required check on the default branch.
+- Low: CI has no `timeout-minutes` (SC-004).
+- Low, security: Swagger UI and `/v3/api-docs` are public. Actuator exposes `health` only.
+- Low, scope: `agent.yml`, `monitor.yml` and the `.specify/` tooling are outside this feature. deploy.md already says to keep them out of the commit.
+- Info: the workflow has not yet run on GitHub.
+
+Decision made unattended: REQUEST CHANGES, because the uncommitted packaging change contradicts the configured jar packaging and breaks the local deploy and the Dockerfile.
+
+## Code review
+
+Verdict: APPROVE
+Reviewed: git status/diff (whole), build.gradle, application.yml, HelloApplication, HelloController, GreetingService, Greeting, OpenApiConfig, GlobalExceptionHandler, all 7 test classes (incl. WarPackagingTest), deploy/Dockerfile, .specify/sdlc-deploy, spec.md, tasks.md, plan.md, analysis.md, constitution.md, .specify/rules/java.md, memory-context.md. The diff covers the feature only partly: the REST/Swagger/CI code was committed earlier, and the uncommitted diff changes its packaging (WAR) plus tooling. `analyze-ac.mjs`: 6 of 6 acceptance criteria have a test. `deploy-check.mjs` passes (war in build file, `.specify/sdlc-deploy` and Dockerfile). `./gradlew clean build` passes in this pass. No web UI changed, so no screenshots are needed.
+
+This re-review supersedes the earlier REQUEST CHANGES. Its blocker (WAR change contradicting `packaging=jar` and the jar Dockerfile) is fixed: build, deploy config and image now agree, and plan.md Complexity Tracking records the owner's 2026-12-22 WAR decision. The packaging choice is not raised as a finding.
+
+### Findings (none blocking)
+
+- Medium, Principle III (analysis C1): `WarPackagingTest` (T029) was written after the WAR change and only confirmed to pass, so it was never red first. It is openly recorded in tasks.md, it is a packaging change with no new behaviour, and the endpoint ACs already have test-first tests. Record it as an explicit exception in plan.md.
+- Medium, Principle I (analysis C2/D1): Java 21 is pinned instead of the latest LTS. This is a recorded owner decision and java.md says 21. Amend the constitution or verify Java 25.
+- Medium, spec fit (analysis F2): spec.md Assumptions still say deployment is out of scope, and no FR backs the WAR work. T029 borrows AC-001-1-1 and AC-001-2-1. Add a packaging requirement or amend the Assumption.
+- Low: `WarPackagingTest` greps `build.gradle` as text, which is brittle. The test dependency `spring-boot-starter-tomcat` is needed because Tomcat is `providedRuntime`.
+- Low, Principle II: `spring-boot-starter-validation` is unused because the API takes no input.
+- Low: CI has no `timeout-minutes`, and confirm `CI` is a required check on the default branch.
+- Low, security: Swagger UI and `/v3/api-docs` are public. Actuator exposes `health` only. No secrets found.
+- Low, scope: `agent.yml`, `monitor.yml` and the `.specify/` tooling are outside this feature. Keep them out of the feature commit.
+- Info: the workflow has not yet run on GitHub.
+
+Decision made unattended: APPROVE. Correctness, the 6 ACs with tests, the security basics and the packaging consistency all hold. The remaining items are documentation or process gaps that a person can close without code changes.
+
+## UX review
+Verdict: APPROVE (no screens)
+
+ux.md says `No screens`: the feature is a REST endpoint with Swagger UI generated by springdoc, so there is no custom UI to review.
+
+## Code review
+Verdict: APPROVE
+Reviewed: git status and full git diff (it covers the WAR change plus tooling, not the whole feature); build.gradle, .specify/sdlc-deploy, deploy/Dockerfile, HelloApplication, HelloController, GlobalExceptionHandler, application.yml and the other main sources, all 7 test files under src/test (including WarPackagingTest), spec.md, tasks.md, plan.md, analysis.md, build.md, memory-context.md, constitution, .specify/rules/java.md.
+
+Checks: `analyze-ac.mjs` reports 6 of 6 ACs with a test. `deploy-check.mjs` passes (war in build file, .specify/sdlc-deploy and Dockerfile). `./gradlew test` passes.
+
+### Findings (none blocking)
+- Medium, Principle III (analysis C1, CRITICAL): WarPackagingTest (T029) was added after the WAR switch and was never red first. It is a packaging-only change with no new behaviour, the endpoint ACs have test-first tests, and the order is recorded in tasks.md. plan.md's constitution check still says Test-First PASS, so record the exception in Complexity Tracking.
+- Medium, Principle I (analysis C2): Java 21 is used instead of the latest LTS. This is the owner's recorded decision and java.md says 21.
+- Medium, spec fit (analysis F2): spec.md says deployment is out of scope, but the WAR and Tomcat work has no FR. Add a packaging requirement or amend the Assumption.
+- Low: WarPackagingTest greps build.gradle as text, which is brittle.
+- Low, Principle II: `spring-boot-starter-validation` is unused.
+- Low, security: Swagger UI and /v3/api-docs are public, and Actuator exposes only `health`. Errors are problem details with no stack traces. No secrets found.
+- Low, scope: agent/monitor workflows and the .specify tooling are outside the feature. Keep them out of the feature commit.
+- Info: the GitHub workflow has not run on GitHub yet.
+
+Decision made unattended: APPROVE. The feature code is correct and tested, all ACs are covered, and packaging is consistent. The remaining items are process or documentation gaps a person can fix without code changes.
+
+## UX review
+Verdict: APPROVE (no screens)
+
+ux.md says "No screens": the feature is a REST endpoint with Swagger UI, so there is nothing to review.

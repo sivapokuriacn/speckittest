@@ -1,4 +1,5 @@
 build=gradle
-packaging=jar
-clouds=
+packaging=war
+clouds=aws
 artifactory=no
+app=speckittest

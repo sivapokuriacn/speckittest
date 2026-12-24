@@ -1,20 +1,24 @@
 # Context: Hello Speckit API
 
 ## Sources used
-- `specs/001-hello-speckit-api/spec.md` (feature spec and the request: GET "Hello Speckit" endpoint, Spring Boot, Swagger, Gradle, GitHub Actions).
-- `.specify/guides.md` (organization guides). It is still a placeholder. It holds only example entries, no real sources.
-- `.specify/local-guides.txt`: exists but has only comments and no paths.
+
+- `specs/001-hello-speckit-api/spec.md`: the feature spec and the request. It names no Jira keys and no Confluence or SharePoint links.
+- `.specify/guides.md`: organization guides. It is still the placeholder, and its Confluence, SharePoint and Jira entries are examples only (`your-company` URLs, key `PROJ`). None apply, so none were fetched.
+- `.specify/local-guides.txt`: this developer's guides. It has only comment lines and no paths.
 
 ## What matters for this feature
-- No Jira key, Confluence link or SharePoint link is named in the spec or the request, so there is nothing external to fetch.
-- Requirements come from the spec alone:
-  - GET greeting endpoint returning JSON `{"message": "Hello Speckit"}`.
-  - Non-GET requests and unknown paths get structured errors in a standard format.
-  - Interactive Swagger documentation that can execute the endpoint.
-  - Health check.
-  - Gradle build that works from a clean checkout.
-  - GitHub Actions pipeline on push and pull request that builds, runs tests and fails on a test failure.
-- No organization-level constraints or decisions were found. Decision: proceed on the spec alone (nobody can answer questions in this unattended run).
+
+- The request is a simple GET REST service that returns "Hello Speckit", built with Spring Boot and Gradle, with Swagger/OpenAPI docs and a GitHub Actions pipeline.
+- Decisions already in the spec:
+  - `GET /hello` returns `{"message": "Hello Speckit"}`.
+  - Docs are at `/swagger-ui.html`, with the OpenAPI spec at `/v3/api-docs`.
+  - Health is at `/actuator/health`.
+  - There is no authentication, no rate limiting and no persistence.
+  - Errors (404, 405, 500) use problem-detail JSON.
+  - The pipeline runs on every push and pull request.
+- Constraints: one repeatable build-and-test command from a clean checkout. Deployment is out of scope.
+- No external requirements, related tickets or organization standards were found to add.
 
 ## Unavailable
-None. The Atlassian and SharePoint MCP tools were not called because no source named them. The guides file lists only placeholder examples, which were not fetched.
+
+None. No Jira, Confluence or SharePoint source was named, so nothing was requested from those systems. No secrets were found.

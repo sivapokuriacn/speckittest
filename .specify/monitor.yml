@@ -1,0 +1,56 @@
+# The SDLC monitor. Commit this file. A shared, model-free runner (.specify/extensions/monitor/run.mjs) reads it.
+# NO connection details, tokens or passwords belong here: each environment keeps them as secrets of the GitHub environment
+# with the same name (MONITOR_BASE_URL, MONITOR_KAFKA_BROKERS, MONITOR_MQ_URL/USER/PASSWORD, MONITOR_DB_URL). Use read-only accounts.
+# Probes: http, ci, kafka, mq (RabbitMQ), db (Postgres). Kafka and db need: cd .specify/extensions/monitor && npm ci --ignore-scripts
+# Pause everything with the repository variable AGENT_ENABLED=false. Validate with: node .specify/extensions/monitor/run.mjs validate
+app: speckittest
+schedule: "*/15 * * * *"
+heartbeat:
+  schedule: "23 * * * *"
+  max_age_minutes: 60
+limits:
+  max_issues_per_day: 5
+  cooldown_minutes: 60
+  max_open_issues: 10
+  auto_close: false
+environments:
+  dev: {}
+  production: {}
+checks:
+  - name: health
+    probe: http
+    path: /actuator/health
+    expect_status: 200
+    expect_body: UP
+    max_latency_ms: 1000
+    tls_min_days: 14
+    severity: high
+  - name: ci-main
+    probe: ci
+    workflow: ci.yml
+    branch: main
+    window_runs: 5
+    max_failures: 0
+    severity: medium
+  - name: hello
+    probe: http
+    path: /hello
+    expect_status: 200
+    expect_body: Hello Speckit
+    max_latency_ms: 500
+    severity: medium
+    description: GET /hello returns the greeting, spec 001 AC-001-1-1. Spec states no latency limit; 500 ms is a conservative choice.
+  - name: swagger-ui
+    probe: http
+    path: /swagger-ui.html
+    expect_status: 200
+    max_latency_ms: 2000
+    severity: low
+    description: Interactive docs reachable, spec 001 AC-001-2-1. Spec states no latency limit; 2000 ms is a conservative choice.
+  - name: api-docs
+    probe: http
+    path: /v3/api-docs
+    expect_status: 200
+    max_latency_ms: 2000
+    severity: low
+    description: Machine-readable OpenAPI spec reachable, spec 001 clarification (/v3/api-docs). Spec states no latency limit; 2000 ms is a conservative choice.

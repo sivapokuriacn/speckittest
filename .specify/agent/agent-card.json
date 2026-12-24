@@ -1,0 +1,43 @@
+{
+  "protocolVersion": "0.3.0",
+  "name": "speckittest application agent",
+  "description": "Looks after speckittest: triages incidents, reproduces them with a failing test and proposes fixes as pull requests. It never merges or deploys.",
+  "url": "",
+  "version": "0.1.0",
+  "defaultInputModes": [
+    "text/plain"
+  ],
+  "defaultOutputModes": [
+    "text/plain"
+  ],
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false
+  },
+  "skills": [
+    {
+      "id": "triage",
+      "name": "Triage an incident",
+      "description": "Checks the app side of an integration problem and says whether it is ours, a peer's, or unknown.",
+      "tags": [
+        "incident"
+      ]
+    },
+    {
+      "id": "fix",
+      "name": "Fix a defect with a failing test first",
+      "description": "Opens a pull request on an agent/ branch; a person merges.",
+      "tags": [
+        "bugfix"
+      ]
+    },
+    {
+      "id": "api-read",
+      "name": "Read-only access to the app API",
+      "description": "0 read operations are exposed through MCP.",
+      "tags": [
+        "mcp"
+      ]
+    }
+  ]
+}

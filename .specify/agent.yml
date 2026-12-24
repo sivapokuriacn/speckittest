@@ -1,0 +1,32 @@
+# The application agent for speckittest. Commit this file; it is yours after the first install. NO tokens or secrets here: they are repository secrets.
+# Pause the agent: repository variable AGENT_ENABLED=false, or enabled: false below. Check this file: node .specify/extensions/agent/agent.mjs validate
+app: speckittest
+enabled: true
+base_branch: main
+limits:
+  max_runs_per_day: 20
+  max_prs_per_day: 3
+  max_issues_per_day: 3
+  max_attempts: 3
+  max_budget_usd: 2
+  max_files_changed: 15
+  max_diff_lines: 600
+triggers:
+  labels: [monitor]
+  ci_workflows: [CI]
+# The ONLY commands the agent may run to test (and the ones used to prove a reproduction). Plain commands, no shell characters.
+test_commands:
+  - ./gradlew test
+# Files the agent may never change, and public contracts a person must change. Remove this block's lines to use the built-in defaults.
+approvals:
+  merge: human
+  production: [sivapokuriacn]        # GitHub logins of the NAMED people who approve production, e.g. [alice, bob]. They must also be required reviewers of the production environment.
+promotion:
+  lower_environments: [dev]
+  higher_environments: [production]
+  deploy_workflow: Deploy
+# Peer applications named in .specify/memory/integrations.md: app name -> owner/repo. The agent opens an issue there; it never edits their code.
+peers: {}
+mcp:
+  allow_write: false
+  base_url_env: MCP_BASE_URL

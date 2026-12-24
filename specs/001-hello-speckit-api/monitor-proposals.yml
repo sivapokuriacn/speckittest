@@ -1,0 +1,8 @@
+checks:
+  - name: api-docs
+    probe: http
+    path: /v3/api-docs
+    expect_status: 200
+    max_latency_ms: 2000
+    severity: low
+    description: Machine-readable OpenAPI spec reachable, spec 001 clarification (/v3/api-docs). Spec states no latency limit; 2000 ms is a conservative choice.

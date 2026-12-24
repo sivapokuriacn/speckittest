@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "app-api": {
+      "command": "node",
+      "args": [
+        ".specify/extensions/agent/mcp-server.mjs",
+        ".specify/agent/mcp-tools.json"
+      ],
+      "env": {
+        "MCP_BASE_URL": "${MCP_BASE_URL:-}",
+        "MCP_BEARER": "${MCP_BEARER:-}"
+      }
+    }
+  }
+}

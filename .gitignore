@@ -26,3 +26,12 @@ node_modules/
 # sdlc: built file copied for the container image
 deploy/app.*
 deploy/artifact-url.txt
+
+# sdlc: monitor (local runs and installed drivers)
+monitor-out/
+.specify/extensions/monitor/node_modules/
+
+# sdlc: agent (incident records, local audit log, model output)
+.specify/incidents/
+agent-out/
+agent-out-model.json

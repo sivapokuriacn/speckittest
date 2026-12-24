@@ -99,6 +99,13 @@ Single-module Gradle project at repo root. Main code in `src/main/java/com/speck
 - [X] T027 Secret scan: confirm no secret, token or credential appears in the workflow, `application.yml`, tests or screenshots (C-11); re-check Actuator exposure is only `health` and no `pull_request_target` exists.
 - [X] T028 Run `node .specify/extensions/sdlc/analyze-ac.mjs --phase tests` after implementation and confirm every AC has an automated test.
 
+## Phase 7: Packaging change - WAR on Tomcat 11 (plan.md Complexity Tracking, owner decision 2026-12-22)
+
+**Purpose**: Build, image and docs agree on `ROOT.war` for the standard Tomcat 11 container image. Supersedes the executable-jar assumption in T003/T005.
+
+- [X] T029 [P] [US1] Write automated test `WarPackagingTest` in `src/test/java/com/speckit/hello/ops/WarPackagingTest.java` covering AC-001-1-1 and AC-001-2-1: `HelloApplication` is a `SpringBootServletInitializer` subclass, `build.gradle` applies the `war` plugin with Tomcat jars as `providedRuntime`, and `GET /hello` plus `/v3/api-docs` still answer in a `@SpringBootTest` context. (Currently missing; write it and confirm it passes against the existing change.)
+- [X] T030 [US1] Switch packaging to WAR: apply `war` plugin and `providedRuntime` Tomcat jars in `build.gradle`, make `src/main/java/com/speckit/hello/HelloApplication.java` extend `SpringBootServletInitializer`, and use the Tomcat 11 image in `deploy/Dockerfile` (`.specify/sdlc-deploy` says `packaging=war`). Verified manually: runs as `ROOT.war`; `/hello`, `/actuator/health`, `/v3/api-docs` answer.
+
 ---
 
 ## Dependencies & Execution Order
@@ -123,9 +130,9 @@ Single-module Gradle project at repo root. Main code in `src/main/java/com/speck
 
 | AC | Test tasks |
 |---|---|
-| AC-001-1-1 | T010, T011 |
+| AC-001-1-1 | T010, T011, T029 |
 | AC-001-1-2 | T014 |
-| AC-001-2-1 | T016 |
+| AC-001-2-1 | T016, T029 |
 | AC-001-2-2 | T017 |
 | AC-001-3-1 | T019, T022 |
 | AC-001-3-2 | T020 |
